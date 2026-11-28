@@ -491,8 +491,8 @@ The full env contract lives in `config.py`. Quick reference:
 | `KRAKEN_PRIVATE_KEY` | Kraken REST private key | secret |
 | `ANTHROPIC_API_KEY` | Claude API key (for `market_matcher`) | secret |
 | `MAX_TRADE_AMOUNT` | CAD cap per trade before confidence scaling | `40.0` |
-| `MIN_CONFIDENCE` | Filter floor for news signals | `0.65` |
-| `RUN_INTERVAL_MINUTES` | Cycle cadence | `5` |
+| `MIN_CONFIDENCE` | Filter floor for news signals | `0.80` |
+| `RUN_INTERVAL_MINUTES` | Cycle cadence | `15` |
 | `DAILY_LOSS_LIMIT` | CAD daily session stop | `100.0` |
 | `STOP_LOSS_PCT` | Per-position stop loss (fraction) | `0.10` |
 | `TAKE_PROFIT_PCT` | Per-position take profit (fraction) | `0.25` |
