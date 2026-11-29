@@ -2,7 +2,7 @@
 project: kraken-bot
 phase: verify
 started: 2026-05-20
-updated: 2026-09-09
+updated: 2026-11-29
 ---
 
 # Kraken Bot — Project ISA
