@@ -275,7 +275,7 @@ This bot trades real money. Crypto is extremely volatile. Use `DRY_RUN=true` to 
 - pytest / pytest-mock / pytest-cov — 79 test files (563 tests), run in CI on every push (pinned in `requirements-dev.txt`, Day 122 — never installed on the VPS)
 - pip-audit — dependency vulnerability scanning in CI (`requirements-dev.txt`)
 - bandit — security static analysis of the bot's own code (`*.py`, `scripts/*.py`) in CI (`requirements-dev.txt`)
-- shellcheck — static analysis for `scripts/*.sh` in CI
+- shellcheck — static analysis for `scripts/*.sh` in CI (`requirements-dev.txt` via `shellcheck-py`, Day 164 — a system package before that)
 - yamllint — static analysis for `.github/workflows/test.yml` and `.github/dependabot.yml` in CI
 - Dependabot — weekly grouped dependency update PRs
 - mypy — type checking locked (mypy-clean + full-annotation AST audit) across all 28 source files, repo root and `scripts/` alike, via the `tests/test_*_types.py` suite
