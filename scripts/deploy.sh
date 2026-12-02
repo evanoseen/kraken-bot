@@ -29,6 +29,16 @@
 # argument now exits before the test suite, lint gates, or anything
 # VPS-facing ever run.
 #
+# Day 165: the shellcheck call below now runs `venv/bin/shellcheck`, not a
+# bare `shellcheck` -- Day 164 made shellcheck a pip-installed binary at
+# that path (via `shellcheck-py` in requirements-dev.txt) so `make lint`
+# didn't depend on `apt`'s mirror being reachable, but left this script's
+# own lint-gates block on the bare system-package lookup on purpose, since
+# that day's Do: line scoped the fix to the Makefile only. This is the
+# deploy-adjacent follow-up Day 164's own closing note named: only the lint
+# invocation changes here, nothing in the rsync/restart/heartbeat sequence
+# that actually touches the VPS.
+#
 # Usage: ./scripts/deploy.sh
 
 usage() {
@@ -63,7 +73,7 @@ venv/bin/python3 -m pytest -q
 echo "==> Running lint gates (pip-audit, bandit, shellcheck, yamllint)..."
 venv/bin/python3 -m pip_audit -r requirements.txt -r requirements-dev.txt
 venv/bin/python3 -m bandit -r . -x ./tests,./venv
-shellcheck scripts/*.sh
+venv/bin/shellcheck scripts/*.sh
 yamllint .github/workflows/test.yml .github/dependabot.yml
 
 echo "==> Capturing pre-deploy heartbeat..."
