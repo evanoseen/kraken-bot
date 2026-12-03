@@ -13,5 +13,7 @@ bandit>=1.9.4,<2.0.0
 types-requests>=2.33.0.20261030,<3.0.0
 # Day 164: bundles a real shellcheck binary so `make lint` doesn't depend on
 # `apt`'s mirror being reachable (Day 163 hit a sandbox apt-get outage).
-# yamllint stays a system package — out of scope, see Day 164's own note.
 shellcheck-py>=0.11.0.1,<1.0.0
+# Day 166: same treatment as shellcheck-py above — a venv-local pip install
+# so `make lint`'s last system-package gate stops depending on `apt` too.
+yamllint>=1.38.0,<2.0.0

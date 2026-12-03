@@ -41,17 +41,17 @@ coverage:
 # by the pytest suite itself (tests/test_*_types.py), so it's not repeated
 # here. Day 164: shellcheck is pinned in requirements-dev.txt (shellcheck-py)
 # so it's a venv-local binary at $(VENV)/shellcheck, no apt step required.
-# yamllint is still a system package — install it separately (e.g.
-# `apt-get install yamllint`) if this fails with "command not found". bandit
-# excludes ./venv as well as ./tests: CI's `bandit -r . -x ./tests` never
-# sees a venv/ (GitHub Actions installs dependencies without one), but this
+# Day 166: yamllint got the same treatment, so it's now $(VENV)/yamllint too
+# — this lint target no longer depends on apt at all. bandit excludes
+# ./venv as well as ./tests: CI's `bandit -r . -x ./tests` never sees a
+# venv/ (GitHub Actions installs dependencies without one), but this
 # Makefile's own convention puts one at the repo root, and without the
 # exclude bandit scans every third-party package inside it too.
 lint:
 	$(VENV)/python3 -m pip_audit -r requirements.txt -r requirements-dev.txt
 	$(VENV)/python3 -m bandit -r . -x ./tests,./venv
 	$(VENV)/shellcheck scripts/*.sh
-	yamllint .github/workflows/test.yml .github/dependabot.yml
+	$(VENV)/yamllint .github/workflows/test.yml .github/dependabot.yml
 
 run:
 	$(VENV)/python3 main.py
