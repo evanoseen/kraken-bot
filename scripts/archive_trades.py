@@ -36,7 +36,7 @@ DEFAULT_DAYS = 90
 
 def _parse_timestamp(raw: str) -> Optional[datetime]:
     """Parse an ISO 8601 timestamp, treating naive values as UTC (matches
-    `datetime.utcnow().isoformat()` used by `positions.log_trade`)."""
+    `positions._timestamp()`'s naive-UTC output, used by `positions.log_trade`)."""
     try:
         ts = datetime.fromisoformat(raw)
     except (TypeError, ValueError):

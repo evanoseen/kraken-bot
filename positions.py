@@ -11,12 +11,20 @@ from __future__ import annotations
 import json
 import os
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 logger = logging.getLogger(__name__)
 
 POSITIONS_FILE = "positions.json"
+
+
+def _timestamp() -> str:
+    """Naive UTC ISO timestamp, matching the prior (now-deprecated) naive-UTC
+    `datetime` constructor's output exactly so trader.py's
+    `fromisoformat(...).replace(tzinfo=...)` and archive_trades.py's
+    `_parse_timestamp` keep parsing it the same way."""
+    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
 
 
 def load_positions() -> dict:
@@ -44,7 +52,7 @@ def record_buy(coin: str, price: float, amount_cad: float) -> None:
     positions[coin] = {
         "entry_price": price,
         "amount_cad": amount_cad,
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": _timestamp(),
     }
     save_positions(positions)
     logger.info(f"Position recorded: {coin} @ ${price:.8f} (${amount_cad:.2f} CAD)")
@@ -97,7 +105,7 @@ def log_trade(
     have them should pass them through; trader.py's existing call sites pass
     `None` and downstream JSONL queries will see `null`.
     """
-    timestamp = datetime.utcnow().isoformat()
+    timestamp = _timestamp()
 
     # Legacy CSV — keep writing so existing tooling (daily_pnl.py once Day 23
     # lands, etc.) doesn't break.
