@@ -22,13 +22,15 @@ def test_file_created_on_first_write(tmp_log):
 
 def test_header_written_on_first_write(tmp_log):
     trade_logger.append_trade("DOGE", "buy", 12.50, 0.0823)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[0] == trade_logger._HEADERS
 
 
 def test_trade_row_appended(tmp_log):
     trade_logger.append_trade("DOGE", "buy", 12.50, 0.0823, confidence=0.88)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert len(rows) == 2  # header + 1 trade
     row = rows[1]
     assert row[1] == "DOGE"
@@ -39,19 +41,22 @@ def test_trade_row_appended(tmp_log):
 
 def test_pnl_written_when_provided(tmp_log):
     trade_logger.append_trade("DOGE", "sell_stoploss", 11.20, 0.0741, pnl=-1.30)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[1][6] == "-1.3000"
 
 
 def test_pnl_empty_when_not_provided(tmp_log):
     trade_logger.append_trade("BTC", "buy", 50.0, 95000.0)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[1][6] == ""
 
 
 def test_confidence_empty_when_not_provided(tmp_log):
     trade_logger.append_trade("BTC", "sell_stale", 48.0, 94000.0, pnl=-2.0)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[1][5] == ""
 
 
@@ -59,14 +64,16 @@ def test_multiple_trades_no_duplicate_header(tmp_log):
     trade_logger.append_trade("DOGE", "buy", 10.0, 0.08)
     trade_logger.append_trade("SHIB", "buy", 15.0, 0.00002)
     trade_logger.append_trade("DOGE", "sell_signal", 10.5, 0.084, pnl=0.50)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[0] == trade_logger._HEADERS
     assert len(rows) == 4  # header + 3 trades
 
 
 def test_coin_uppercased(tmp_log):
     trade_logger.append_trade("doge", "buy", 10.0, 0.08)
-    rows = list(csv.reader(tmp_log.open()))
+    with tmp_log.open() as f:
+        rows = list(csv.reader(f))
     assert rows[1][1] == "DOGE"
 
 

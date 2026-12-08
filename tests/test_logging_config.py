@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import pytest
@@ -73,3 +74,65 @@ def test_module_logger_name_resolves_via_getLogger():
     log = logging.getLogger("test_logging_config_smoke")
     assert log.name == "test_logging_config_smoke"
     assert isinstance(log, logging.Logger)
+
+
+def test_main_configures_handlers_when_root_has_none(mocker, monkeypatch, tmp_path):
+    """Day 171: pytest's own logging plugin always leaves the root logger
+    with handlers already attached (a `LogCaptureHandler` among them), so
+    every test run has previously found `logging.basicConfig()` a no-op --
+    yet main()'s old code still *built* a fresh StreamHandler and
+    RotatingFileHandler("bot.log") on every single call regardless (Python
+    evaluates `handlers=[...]` eagerly, before basicConfig() ever checks
+    whether it's needed), immediately leaking both as unclosed files. Clear
+    the root logger the way a fresh process starts to exercise the real
+    "first call" path main() relies on in production, and confirm it's the
+    one that actually attaches the StreamHandler + RotatingFileHandler."""
+    monkeypatch.chdir(tmp_path)
+    mocker.patch("health.run_checks")
+    mocker.patch("trader.run_trading_cycle")
+    mocker.patch("heartbeat.write_heartbeat")
+    mocker.patch("schedule.every")
+
+    import main as main_mod
+
+    root = logging.getLogger()
+    original_handlers = list(root.handlers)
+    root.handlers = []
+    try:
+        main_mod.main(["--once", "--dry-run"])
+        kinds = {type(h) for h in root.handlers}
+        assert logging.StreamHandler in kinds
+        assert any(isinstance(h, RotatingFileHandler) for h in root.handlers)
+    finally:
+        for h in root.handlers:
+            if h not in original_handlers:
+                h.close()
+        root.handlers = original_handlers
+
+
+def test_main_called_twice_does_not_grow_or_leak_handlers(mocker, monkeypatch, tmp_path):
+    """Day 171: once the root logger has handlers (true from the very
+    start of every test under pytest, and true in production from a
+    process's first main() call onward), a second main() call must not
+    construct — and immediately leak — another StreamHandler and
+    RotatingFileHandler("bot.log")."""
+    monkeypatch.chdir(tmp_path)
+    mocker.patch("health.run_checks")
+    mocker.patch("trader.run_trading_cycle")
+    mocker.patch("heartbeat.write_heartbeat")
+    mocker.patch("schedule.every")
+
+    import main as main_mod
+
+    root = logging.getLogger()
+    original_handlers = list(root.handlers)
+    try:
+        main_mod.main(["--once", "--dry-run"])
+        handlers_after_first = list(root.handlers)
+        main_mod.main(["--once", "--dry-run"])
+        assert root.handlers == handlers_after_first
+    finally:
+        for h in root.handlers:
+            if h not in original_handlers:
+                h.close()
+        root.handlers = original_handlers

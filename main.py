@@ -62,14 +62,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     import trader
     from config import cfg
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="[%(asctime)s] %(levelname)s %(name)s: %(message)s",
-        handlers=[
-            logging.StreamHandler(),
-            RotatingFileHandler("bot.log", maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT),
-        ],
-    )
+    # Guard against reconfiguring: `handlers=[...]` below is evaluated eagerly
+    # by Python before basicConfig() runs, so a bare call here would open a
+    # new RotatingFileHandler("bot.log") on every main() call even when the
+    # root logger already has handlers and basicConfig() is a no-op --
+    # leaking an unclosed file handle each time main() runs more than once
+    # in-process (as the test suite does calling main() repeatedly).
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="[%(asctime)s] %(levelname)s %(name)s: %(message)s",
+            handlers=[
+                logging.StreamHandler(),
+                RotatingFileHandler("bot.log", maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUP_COUNT),
+            ],
+        )
     logger = logging.getLogger(__name__)
 
     if args.dry_run:
