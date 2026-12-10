@@ -104,7 +104,7 @@ flowchart TD
 **3. Holdings and exit checks.** For each held coin, `check_exit_conditions` (in `trader.py:50`) compares current price against the recorded entry price. Two thresholds apply:
 - **Stop loss** at `pct_change <= -STOP_LOSS_PCT` (default `-10%`). Triggers a market sell of the full position, logs the realized PnL, removes the position.
 - **Take profit** at `pct_change >= TAKE_PROFIT_PCT` (default `+25%`). Same mechanics on the upside.
-Exits log structured PnL even in dry-run mode.
+In dry-run mode, an exit is only ever logged as a plain `logger.info`/`logger.warning` line mentioning the computed P&L — `log_trade`/`csv_log`, the structured `trades.jsonl`/`trades.csv` writers, run only when `DRY_RUN=false`.
 
 **4. Listing scan.** `listing_monitor.check_new_listings` returns watchlist matches. For each match, the bot computes `trade_amount = min(MAX_TRADE_AMOUNT, balance * 0.3)`, fetches the current price, and places a buy. Listing buys get the highest budget ceiling (30% of balance) because they're the most reliable signal.
 
