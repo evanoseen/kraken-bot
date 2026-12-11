@@ -39,6 +39,19 @@
 # invocation changes here, nothing in the rsync/restart/heartbeat sequence
 # that actually touches the VPS.
 #
+# Day 174: the yamllint call below now runs `venv/bin/yamllint`, not a bare
+# `yamllint`. Day 166 pinned yamllint into requirements-dev.txt and moved
+# the Makefile's `lint` target to the venv-local `$(VENV)/yamllint` the same
+# way Day 165 had just done for shellcheck here -- but believed at the time
+# that "scripts/deploy.sh ... has no yamllint call of its own to begin
+# with," which was never true: this script has called a bare `yamllint` in
+# its own lint-gates block since the block was first added (Day 119/120),
+# unnoticed through 8 subsequent days of deploy.sh-adjacent work. On any
+# machine without a system-wide yamllint -- exactly the state Day 166 set
+# out to make possible, since the venv-local pip install was supposed to
+# replace the system dependency, not sit alongside it -- this line failed
+# with "command not found" before ever reaching rsync.
+#
 # Usage: ./scripts/deploy.sh
 
 usage() {
@@ -74,7 +87,7 @@ echo "==> Running lint gates (pip-audit, bandit, shellcheck, yamllint)..."
 venv/bin/python3 -m pip_audit -r requirements.txt -r requirements-dev.txt
 venv/bin/python3 -m bandit -r . -x ./tests,./venv
 venv/bin/shellcheck scripts/*.sh
-yamllint .github/workflows/test.yml .github/dependabot.yml
+venv/bin/yamllint .github/workflows/test.yml .github/dependabot.yml
 
 echo "==> Capturing pre-deploy heartbeat..."
 # shellcheck disable=SC2029 # REMOTE_DIR is this script's own constant, not

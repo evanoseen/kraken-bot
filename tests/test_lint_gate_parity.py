@@ -98,3 +98,40 @@ def test_ops_runbook_deploy_description_matches_reality():
     match = re.search(r"This runs the test suite, then the Day \d+ lint gates \([^)]*\)", OPS_RUNBOOK.read_text())
     assert match, "Expected a 'This runs the test suite, then the Day N lint gates (...)' sentence in OPS_RUNBOOK.md"
     _assert_text_names_every_gate("OPS_RUNBOOK.md's deploy-flow description", match.group(0), gates)
+
+
+def test_deploy_sh_lint_gates_all_use_venv_local_binaries():
+    """Day 174: every one of the four lint-gate invocation lines in
+    scripts/deploy.sh's own lint-gates block must call a venv-local binary
+    (`venv/bin/<tool>` or `venv/bin/python3 -m <module>`), not a bare
+    command that depends on whatever happens to be on $PATH.
+
+    This is the property test_deploy_sh_lint_gates_match_reality (above)
+    does not check -- it only confirms each gate's *name* appears as a
+    substring anywhere in the block, so `venv/bin/shellcheck` and a bare
+    `yamllint` both satisfied it equally. That gap is exactly how Day 174
+    found deploy.sh's own lint-gates block still invoking a bare
+    `yamllint` -- unlike the other three gates, which all already called an
+    explicit `venv/bin/` path -- despite Day 166 pinning yamllint into
+    requirements-dev.txt specifically so this project's tooling would stop
+    depending on whatever lint binaries happened to be installed outside
+    the venv. On a machine with no system-wide yamllint (the state Day 166
+    was written to make possible), that line failed with "command not
+    found" before deploy.sh ever reached rsync -- unnoticed for 8 days
+    because nothing checked which binary backed the invocation, only that
+    the gate's name was mentioned somewhere in the block.
+    """
+    echo_match = re.search(r'echo "==> Running lint gates[^"]*"\n', DEPLOY_SH.read_text())
+    assert echo_match, "Expected a 'Running lint gates' echo line in scripts/deploy.sh"
+    text = DEPLOY_SH.read_text()
+    next_blank = text.index("\n\n", echo_match.end())
+    lines = [
+        line for line in text[echo_match.end():next_blank].splitlines() if line.strip()
+    ]
+    assert len(lines) == 4, f"expected 4 lint-gate invocation lines, found {len(lines)}: {lines}"
+    not_venv_local = [line for line in lines if not line.startswith("venv/bin/")]
+    assert not not_venv_local, (
+        f"scripts/deploy.sh's lint-gate invocation line(s) call a binary not rooted at "
+        f"venv/bin/, so they depend on $PATH instead of this project's own pinned "
+        f"dev-tooling install: {not_venv_local}"
+    )

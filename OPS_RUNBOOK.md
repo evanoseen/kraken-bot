@@ -120,6 +120,8 @@ journalctl -u kraken-bot --since "2026-05-25 00:00" --until "2026-05-25 23:59" -
 
 ### bot.log — the file logger
 
+`bot.log` rotates at 5MB, keeping up to 5 backups (`bot.log.1`-`bot.log.5`, ~30MB ceiling total), configured in `main.py`'s `RotatingFileHandler` (Day 54) — it will never grow unbounded even if nobody runs `scripts/archive_trades.py`.
+
 ```bash
 # Tail the last 50 lines
 tail -n 50 /root/kraken-bot/bot.log
