@@ -100,6 +100,36 @@ def test_ops_runbook_deploy_description_matches_reality():
     _assert_text_names_every_gate("OPS_RUNBOOK.md's deploy-flow description", match.group(0), gates)
 
 
+def test_makefile_lint_target_all_use_venv_local_binaries():
+    """Day 175: Day 174's closing note asked whether the Makefile's own
+    `lint:` target has the same "name mentioned, but which binary actually
+    backs it is never checked" gap that let scripts/deploy.sh's bare
+    `yamllint` call hide for 8 days. A manual read shows all four of the
+    Makefile's lint-gate lines already call `$(VENV)/`-rooted binaries
+    (`$(VENV)/python3 -m pip_audit`, `$(VENV)/python3 -m bandit`,
+    `$(VENV)/shellcheck`, `$(VENV)/yamllint`) -- no stale-claim bug here,
+    unlike deploy.sh's. But nothing locked that property the way
+    test_deploy_sh_lint_gates_all_use_venv_local_binaries now does for
+    deploy.sh: test_makefile_lint_target_matches_reality (above) only
+    checks that each gate's *name* appears as a substring in the recipe,
+    which a bare `shellcheck` or `yamllint` would satisfy just as well as
+    the real `$(VENV)/`-rooted calls do. This closes that same
+    missing-lock gap for the Makefile before it can silently regress the
+    way deploy.sh's did.
+    """
+    text = MAKEFILE.read_text()
+    match = re.search(r"\nlint:\n((?:\t.*\n?)+)", text)
+    assert match, "Expected a 'lint:' target with an indented recipe in the Makefile"
+    lines = [line.strip() for line in match.group(1).splitlines() if line.strip()]
+    assert len(lines) == 4, f"expected 4 lint-gate invocation lines, found {len(lines)}: {lines}"
+    not_venv_local = [line for line in lines if not line.startswith("$(VENV)/")]
+    assert not not_venv_local, (
+        f"Makefile's lint: target invocation line(s) call a binary not rooted at "
+        f"$(VENV)/, so they depend on $PATH instead of this project's own pinned "
+        f"dev-tooling install: {not_venv_local}"
+    )
+
+
 def test_deploy_sh_lint_gates_all_use_venv_local_binaries():
     """Day 174: every one of the four lint-gate invocation lines in
     scripts/deploy.sh's own lint-gates block must call a venv-local binary
