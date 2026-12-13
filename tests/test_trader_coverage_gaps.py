@@ -233,12 +233,17 @@ def test_live_new_listing_buy_places_order(cycle_setup, monkeypatch, mocker):
     importlib.reload(config)
     mocker.patch("trader.cfg", config.Config.from_env())
     mocker.patch("trader.check_new_listings", return_value=["DOGS"])
+    csv_log_mock = mocker.patch("trader.csv_log")
 
     trader.run_trading_cycle()
 
     trader.place_order.assert_any_call(client, "DOGS", "buy", pytest.approx(25.0), 0.10)
     trader.record_buy.assert_called_once_with("DOGS", 0.10, pytest.approx(25.0))
     trader.log_trade.assert_any_call("DOGS", "buy_newlisting", 0.10, pytest.approx(25.0))
+    # Day 176: a new-listing buy used to write to trades.jsonl (above) but
+    # never to trades.csv — csv_log() had no call at all on this path, the
+    # only one of trader.py's seven structured-log sites missing its pair.
+    csv_log_mock.assert_any_call("DOGS", "buy_newlisting", pytest.approx(25.0), 0.10)
 
 
 def test_pump_signal_is_built_and_evaluated(cycle_setup, mocker, caplog):

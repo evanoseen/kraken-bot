@@ -386,6 +386,7 @@ def run_trading_cycle() -> None:
                 if result:
                     record_buy(coin, price, trade_amount)
                     log_trade(coin, "buy_newlisting", price, trade_amount)
+                    csv_log(coin, "buy_newlisting", trade_amount, price)
 
     # Detect pumping unknown coins
     pump_signals = []

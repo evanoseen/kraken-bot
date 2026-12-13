@@ -34,13 +34,13 @@ The bot does not try to predict markets from price data alone. It listens for ca
 
 **What it measures.** Volume spike ratio (`volume_today / (volume_24h / 24)`) and price move off the 24-hour low. A pair qualifies when:
 - Average daily USD volume is **below $5,000,000** (`pump_detector.py:77`) — the bot deliberately hunts unknown coins, not already-discovered ones
-- Volume spike ratio ≥ `min_volume_multiplier` (default `3.0` in `trader.py:392`, fallback `2.0` in the function default)
+- Volume spike ratio ≥ `min_volume_multiplier` (default `3.0` in `trader.py:393`, fallback `2.0` in the function default)
 - Price is up `>1.0%` off the 24h low
 - The coin is not in `IGNORE_COINS` — majors, stablecoins, known memes, and Ontario-geo-blocked tokens are excluded
 
 **What it emits.** Up to `top_n=5` candidates sorted by spike size, each with `coin, pair, price, volume_spike, price_change_24h, daily_volume_usd, trades_today`.
 
-**Confidence math (in `trader.py:397`).**
+**Confidence math (in `trader.py:398`).**
 ```
 confidence = min(0.65 + (volume_spike / 50), 0.95)
 ```
@@ -115,7 +115,7 @@ In dry-run mode, an exit is only ever logged as a plain `logger.info`/`logger.wa
 **7. Signal merge and reversal check.** Pump and news signals are concatenated and deduplicated. Before the per-signal loop runs, `check_signal_reversal_exits` (Day 93) exits any currently held coin whose merged signal batch this cycle carries a fresh `action: "sell"` — see "Signal-driven exit on a stale buy thesis" below.
 
 **8. Placement.** For each remaining signal, in order:
-- Sells on coins not currently held are skipped (`trader.py:453`).
+- Sells on coins not currently held are skipped (`trader.py:454`).
 - Blacklisted coins are skipped outright, buy or sell (Day 39) — `COIN_BLACKLIST` in `.env`, a comma-separated, case-insensitive ticker list; empty or unset allows everything.
 - Coins that already hit their per-coin trade cap this session are skipped (Day 41) — `MAX_TRADES_PER_COIN`, unset by default (unlimited).
 - Coins still inside their post-trade cooldown window are skipped — `TRADE_COOLDOWN_MINUTES` (default `60`), tracked in-process per coin and reset whenever the bot restarts.
