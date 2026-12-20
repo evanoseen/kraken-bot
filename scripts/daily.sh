@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Picks today's task from DAILY_ITERATIONS.md: with no argument, the
-# lowest-numbered "## Day N" entry that has no "**Result (...)**" paragraph
-# yet (scripts/next_day.py, Day 123); pass a day number to print that day's
+# highest-numbered "## Day N" entry in the file, advancing to N + 1 once
+# that entry has a "**Result (...)**" paragraph (scripts/next_day.py, Day
+# 123) -- deliberately NOT the lowest-numbered entry anywhere in the file
+# that lacks a Result, since Days 1-31/56-83 never got one backfilled (see
+# next_day.py's own docstring); pass a day number to print that day's
 # block explicitly regardless of whether it's done.
 # Usage: ./scripts/daily.sh [day_override]
 
