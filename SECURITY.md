@@ -125,7 +125,7 @@ ssh root@204.168.204.221 'systemctl is-active kraken-bot'
 - Outbound DNS to a hostile resolver intercepts API calls.
 
 ### Posture
-- The Hetzner CX23 exposes **only port 22 (SSH)** to the internet. Bot makes only outbound HTTPS to Kraken, Anthropic, and RSS sources.
+- The Hetzner CX23 exposes **only port 22 (SSH)** to the internet. Bot makes only outbound HTTPS to Kraken, Anthropic, Telegram (`notifier.py`'s trade/shutdown/heartbeat/reconciliation alerts, Day 26), and RSS sources.
 - SSH is **public-key only**; password auth disabled in `/etc/ssh/sshd_config` (`PasswordAuthentication no`).
 - Root login is permitted but only via key. (Future hardening: create a non-root user, sudo for systemd ops, disable direct root SSH.)
 - No reverse shell, no Telegram bot listener inbound, no web UI.
