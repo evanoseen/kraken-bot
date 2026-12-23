@@ -69,13 +69,15 @@ A 5x spike maps to 0.75 confidence. A 25x spike maps to 0.95 (the ceiling). The 
 
 ## The trading cycle
 
-The full cycle lives in `trader.py:run_trading_cycle`. The order is fixed and matters.
+The full cycle lives in `trader.py:run_trading_cycle`. The order is fixed and matters. The very first check, before even the free-funds stage below, is the kill switch: `kill_switch_active()` returns immediately if a `KILL` file exists in the repo root, before any network call is made.
 
 ```mermaid
 flowchart TD
-    A[Cycle start] --> B[Cancel open orders]
-    B --> C[Check balance + daily loss limit]
-    C -->|breached or balance < 5| Z[Skip cycle]
+    A[Cycle start] --> KS{Kill switch active?}
+    KS -->|yes| Z[Skip cycle]
+    KS -->|no| B[Cancel open orders]
+    B --> C[Gate checks: daily loss, profit target, drawdown, trade cap, balance floor + reserve]
+    C -->|any breached| Z
     C -->|ok| D[List tradable coins + holdings]
     D --> E[Check exit conditions on holdings]
     E --> F[Listing monitor — Kraken blog RSS]
@@ -99,7 +101,15 @@ flowchart TD
 
 **1. Free funds.** Open orders left from previous cycles are cancelled to free CAD that might otherwise be locked.
 
-**2. Balance and daily-loss gate.** Balance is fetched once. On the first cycle of a session, `_starting_balance` is captured. If `_starting_balance - current_balance >= DAILY_LOSS_LIMIT` (default `100 CAD`), the cycle exits immediately. If balance is under `$5`, the cycle skips.
+**2. Gate checks.** Balance is fetched once (with retry). On the first cycle of a session, `_starting_balance` is captured and `_peak_balance` begins tracking the session's high-water mark. Six independent conditions, checked in this order, can halt the cycle before it ever reaches holdings or signals:
+- **Daily loss limit.** `_starting_balance - balance >= DAILY_LOSS_LIMIT` (default `100 CAD`).
+- **Profit target** (opt-in). `PROFIT_TARGET` is unset by default; when set, the cycle halts once session profit (`balance - _starting_balance`) reaches it — locking in gains instead of giving them back chasing more.
+- **Drawdown circuit breaker.** `(_peak_balance - balance) / _peak_balance >= MAX_DRAWDOWN_PCT` (default `20%`).
+- **Max trades per day.** `_trades_today >= MAX_TRADES_PER_DAY` (default `10`), independent of either loss limit above.
+- **Balance floor.** Balance under `$5`.
+- **Balance reserve guard.** `balance - MIN_BALANCE_RESERVE < $5` (`MIN_BALANCE_RESERVE` default `0`, so this is identical to the balance floor above unless a reserve is configured).
+
+A seventh, non-halting check sits between the floor and the reserve guard: if `BALANCE_ALERT_THRESHOLD` is set and balance drops below it, the bot sends a one-time Telegram alert for the session and continues — informational only, it does not stop the cycle.
 
 **3. Holdings and exit checks.** For each held coin, `check_exit_conditions` (in `trader.py:50`) compares current price against the recorded entry price. Two thresholds apply:
 - **Stop loss** at `pct_change <= -STOP_LOSS_PCT` (default `-10%`). Triggers a market sell of the full position, logs the realized PnL, removes the position.
@@ -220,6 +230,9 @@ Positions are persisted in `positions.json` (`positions.py`) so the bot can reco
 - **No leverage, no margin, no futures.** Spot CAD pairs only.
 - **No trading outside CAD.** `get_tradable_coins` filters to CAD-quoted pairs (with a USD fallback at the pair-resolution layer only).
 - **No trades when the daily loss limit is hit.** `DAILY_LOSS_LIMIT` halts the cycle.
+- **No trades past the drawdown or daily-trade ceiling.** `MAX_DRAWDOWN_PCT` (default `20%`) halts the session on a percentage pullback from its peak balance; `MAX_TRADES_PER_DAY` (default `10`) halts it on a flat trade count — both independent of the CAD-denominated daily loss limit above.
+- **No trading below the configured reserve.** `MIN_BALANCE_RESERVE` (default `0`) is subtracted from balance before the available-funds check; money set aside is never sized into a trade.
+- **No trading past a configured profit target.** `PROFIT_TARGET`, opt-in and unset by default — when set, the session halts once it's reached rather than risking the gain chasing more.
 - **No buys under $5 balance.** The bot will not over-leverage a tiny remaining balance.
 - **No trades from a single high-confidence signal in a tight loop.** Cycle cadence is fixed at `RUN_INTERVAL_MINUTES` so the same headline cannot trigger repeated buys.
 - **No trades on a price the bot cannot fetch.** A missing price quote causes the signal to be skipped.
