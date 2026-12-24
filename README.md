@@ -17,6 +17,7 @@ An automated cryptocurrency trading bot for the Kraken exchange. Trades meme coi
 - **Config validation at startup** — Contradictory or out-of-range tunables (e.g. `MIN_TRADE_AMOUNT` above `MAX_TRADE_AMOUNT`) fail loud before the first cycle instead of producing confusing behavior downstream
 - **Daily loss limit + drawdown circuit breaker** — Halts trading for the day on either a fixed CAD loss or a percentage drawdown from the session peak
 - **Trailing stop** — Optional; locks in gains by exiting on a pullback from the position's peak price, not just a fixed take-profit target
+- **Profit target** — Optional (`PROFIT_TARGET`, unset by default); halts trading for the rest of the session once cumulative session profit reaches it, locking in gains instead of risking them chasing more
 - **Signal-driven reversal exit** — Exits a held position immediately if this cycle's news/pump signal batch reverses on that coin, regardless of P&L — the one exit path that isn't price-driven
 - **Balance reserve floor** — A configurable CAD amount the bot will never trade with
 - **Per-coin blacklist, per-coin trade cap, and post-trade cooldown** — Prevents hammering the same ticker across cycles
@@ -27,7 +28,7 @@ An automated cryptocurrency trading bot for the Kraken exchange. Trades meme coi
 
 **Ops & observability**
 - **24/7 operation** — Runs as a systemd service on a Linux VPS, `Restart=always`
-- **Telegram alerts** — Fires on every trade, on graceful shutdown with a session summary, when the heartbeat goes stale, and when live Kraken holdings drift from what the bot thinks it holds
+- **Telegram alerts** — Fires on every trade, on graceful shutdown with a session summary, when the heartbeat goes stale, when live Kraken holdings drift from what the bot thinks it holds, and once per session when balance drops below an optional low-balance threshold (`BALANCE_ALERT_THRESHOLD`)
 - **Heartbeat + status file** — `last_run.txt` and `status.json` answer "is the bot alive, and what's it doing" without SSHing in or parsing logs
 - **Positions reconciliation** — Diffs `positions.json` against live Kraken holdings to catch a manual trade, a partial fill, or state corruption before it becomes an incident
 - **Structured trade log** — Every trade appended to both `trades.csv` and `trades.jsonl`, with a monthly archive script so neither grows forever
@@ -239,7 +240,7 @@ kraken-bot/
 │   ├── reconcile_positions.py   # Diffs positions.json against live Kraken holdings (run on-VPS)
 │   └── deploy.sh                # test → lint → rsync → restart → verify heartbeat
 │
-├── tests/                        # 94 test files / 614 tests, run with `make test` / `pytest`
+├── tests/                        # 95 test files / 616 tests, run with `make test` / `pytest`
 ├── Makefile                      # help/test/coverage/lint/run/dry/deploy/logs/restart/status
 ├── .coveragerc                   # Coverage scope — excludes tests/, venv/, site-packages
 ├── mypy.ini                       # mypy config — per-file follow_imports=silent rollout (Day 15)
@@ -274,7 +275,7 @@ This bot trades real money. Crypto is extremely volatile. Use `DRY_RUN=true` to 
 - tenacity — retry/backoff on Kraken API calls
 - requests — Telegram + Kraken connectivity check
 - python-dotenv — `.env` loading
-- pytest / pytest-mock / pytest-cov — 94 test files (614 tests), run in CI on every push (pinned in `requirements-dev.txt`, Day 122 — never installed on the VPS)
+- pytest / pytest-mock / pytest-cov — 95 test files (616 tests), run in CI on every push (pinned in `requirements-dev.txt`, Day 122 — never installed on the VPS)
 - pip-audit — dependency vulnerability scanning in CI (`requirements-dev.txt`)
 - bandit — security static analysis of the bot's own code (`*.py`, `scripts/*.py`) in CI (`requirements-dev.txt`)
 - shellcheck — static analysis for `scripts/*.sh` in CI (`requirements-dev.txt` via `shellcheck-py`, Day 164 — a system package before that)
