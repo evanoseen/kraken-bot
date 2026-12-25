@@ -461,6 +461,10 @@ A quick map so you do not have to remember.
 ├── pump_detector.py        # obscure-pump scanner
 ├── listing_monitor.py      # Kraken blog listing watch
 ├── positions.py            # position state (positions.json)
+├── trade_logger.py         # trade history writer (trades.csv, Day 42)
+├── status.py               # cycle status snapshot (status.json, Day 45)
+├── heartbeat.py            # liveness heartbeat (last_run.txt, Day 21)
+├── kill_switch.py          # kill-switch check (KILL, section 6, Day 24)
 ├── config.py               # .env loader
 ├── requirements.txt        # pip deps — the only one actually installed here (Day 122)
 ├── requirements-dev.txt    # pytest/mypy/pip-audit/bandit pins — rsynced here like any other

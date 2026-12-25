@@ -17,6 +17,18 @@ hardcoding the eight filenames (which could itself drift the same way the
 doc did), it derives each one straight from the real constant/default in
 the module that owns it and asserts every one actually appears in section
 7's file-tree block specifically, not just anywhere in the doc.
+
+Day 188: the same section's `.py` list had its own version of this gap.
+`positions.py` and `listing_monitor.py` are each listed right next to the
+state file they own (`positions.json`/`trades.jsonl`, `seen_listings.json`)
+— a module-to-file pairing the tree's own comments establish as its
+convention — but `heartbeat.py`, `kill_switch.py`, `status.py`, and
+`trade_logger.py` each own one of the *other* four listed state files
+(`last_run.txt`, `KILL`, `status.json`, `trades.csv`) and were never added
+alongside them, despite section 6 (kill switch) and section 3 (heartbeat
+monitoring, trade log archiving) each describing what those modules do in
+detail elsewhere in this very file. Reuses `_FILE_PATTERNS`' existing
+module list rather than a second hardcoded one.
 """
 from __future__ import annotations
 
@@ -69,4 +81,23 @@ def test_section_7_lists_every_fixed_name_state_file():
         f"OPS_RUNBOOK.md section 7's 'Files on the server' map is missing: {sorted(missing)} "
         "— a fixed-name runtime file the bot's own code defines was never added to the map "
         "whose entire job is listing them"
+    )
+
+
+def test_section_7_lists_the_module_that_owns_each_state_file():
+    modules = {relpath for relpath, _ in _FILE_PATTERNS}
+    assert modules == {
+        "heartbeat.py",
+        "listing_monitor.py",
+        "positions.py",
+        "kill_switch.py",
+        "status.py",
+        "trade_logger.py",
+    }, f"expected 6 distinct owning modules, derived {modules}"
+    section = _section_7_text()
+    missing = {module for module in modules if module not in section}
+    assert not missing, (
+        f"OPS_RUNBOOK.md section 7's 'Files on the server' map lists the state file(s) owned "
+        f"by {sorted(missing)} but never the module itself — every other owning module "
+        "(positions.py, listing_monitor.py) is listed right next to the state file it owns"
     )
