@@ -149,7 +149,7 @@ python3 main.py
 **First-time setup** — upload the repo, install the venv, and create a systemd unit:
 
 ```bash
-rsync -av --exclude='.env' --exclude='.git' --exclude='venv' ./ root@YOUR_SERVER_IP:/root/kraken-bot/
+rsync -av --exclude='.env' --exclude='.git' --exclude='venv' --exclude='__pycache__' ./ root@YOUR_SERVER_IP:/root/kraken-bot/
 ssh root@YOUR_SERVER_IP
 cd /root/kraken-bot
 python3 -m venv venv && source venv/bin/activate
@@ -240,7 +240,7 @@ kraken-bot/
 │   ├── reconcile_positions.py   # Diffs positions.json against live Kraken holdings (run on-VPS)
 │   └── deploy.sh                # test → lint → rsync → restart → verify heartbeat
 │
-├── tests/                        # 96 test files / 621 tests, run with `make test` / `pytest`
+├── tests/                        # 97 test files / 623 tests, run with `make test` / `pytest`
 ├── Makefile                      # help/test/coverage/lint/run/dry/deploy/logs/restart/status
 ├── .coveragerc                   # Coverage scope — excludes tests/, venv/, site-packages
 ├── mypy.ini                       # mypy config — per-file follow_imports=silent rollout (Day 15)
@@ -275,7 +275,7 @@ This bot trades real money. Crypto is extremely volatile. Use `DRY_RUN=true` to 
 - tenacity — retry/backoff on Kraken API calls
 - requests — Telegram + Kraken connectivity check
 - python-dotenv — `.env` loading
-- pytest / pytest-mock / pytest-cov — 96 test files (621 tests), run in CI on every push (pinned in `requirements-dev.txt`, Day 122 — never installed on the VPS)
+- pytest / pytest-mock / pytest-cov — 97 test files (623 tests), run in CI on every push (pinned in `requirements-dev.txt`, Day 122 — never installed on the VPS)
 - pip-audit — dependency vulnerability scanning in CI (`requirements-dev.txt`)
 - bandit — security static analysis of the bot's own code (`*.py`, `scripts/*.py`) in CI (`requirements-dev.txt`)
 - shellcheck — static analysis for `scripts/*.sh` in CI (`requirements-dev.txt` via `shellcheck-py`, Day 164 — a system package before that)
