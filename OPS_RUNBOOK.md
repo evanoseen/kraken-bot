@@ -348,26 +348,53 @@ Work top to bottom. The questions get less obvious; the first one that triggers 
 
 ### Symptom: no trades for hours
 
+`run_trading_cycle()` has seven early-halt gates, checked in this order before it ever
+reaches signal generation (Day 186's `STRATEGY.md` "Gate checks" stage walks the same
+seven). Any one of them returning early looks identical from outside: the bot stays
+`active`, but no new trades appear. Check them in the order they actually run — in
+particular, the kill switch is checked *before* the "Starting trading cycle" line is
+even logged, so step 2 below can look like "cycles aren't running" when the real cause
+is step 1a.
+
 ```bash
 # 1. Is the bot even running?
 ssh root@204.168.204.221 'systemctl is-active kraken-bot'
 # expected: active
 
-# 2. Are cycles running?
+# 1a. Is the kill switch active? (checked before anything else — see section 6
+#     "Symptom: I want to stop trading RIGHT NOW" below)
+ssh root@204.168.204.221 'test -f /root/kraken-bot/KILL && echo "KILL is present" || echo "KILL is absent"'
+ssh root@204.168.204.221 'journalctl -u kraken-bot --since "30 min ago" --no-pager | grep "KILL switch active"'
+
+# 2. Are cycles running at all?
 ssh root@204.168.204.221 'journalctl -u kraken-bot --since "30 min ago" --no-pager | grep "Starting trading cycle"'
 # expected: at least one line in the last RUN_INTERVAL_MINUTES window
+# (absent AND the kill switch is inactive -> see "Symptom: bot is in failed state" below)
 
 # 3. Did the daily loss limit trip?
 ssh root@204.168.204.221 'journalctl -u kraken-bot --since today --no-pager | grep "Daily loss limit"'
 # if YES: the bot is correctly halted for the day. Wait or restart in DRY_RUN to bypass.
 
-# 4. Is balance under $5?
+# 4. Did the session profit target halt trading? (opt-in, Day 40, PROFIT_TARGET)
+ssh root@204.168.204.221 'journalctl -u kraken-bot --since today --no-pager | grep "PROFIT TARGET reached"'
+# if YES: the bot is correctly locking in gains for the session. Working as intended.
+
+# 5. Did the drawdown circuit breaker trip? (Day 43, MAX_DRAWDOWN_PCT)
+ssh root@204.168.204.221 'journalctl -u kraken-bot --since today --no-pager | grep "Drawdown circuit breaker triggered"'
+
+# 6. Was today's trade cap reached? (Day 43, MAX_TRADES_PER_DAY)
+ssh root@204.168.204.221 'journalctl -u kraken-bot --since today --no-pager | grep "Daily trade cap reached"'
+
+# 7. Is balance under $5?
 ssh root@204.168.204.221 'journalctl -u kraken-bot --since "1 hour ago" --no-pager | grep "Insufficient balance"'
 
-# 5. Are signals being generated but filtered?
+# 8. Is available balance below the reserve floor? (Day 43, MIN_BALANCE_RESERVE)
+ssh root@204.168.204.221 'journalctl -u kraken-bot --since "1 hour ago" --no-pager | grep "Available balance"'
+
+# 9. Are signals being generated but filtered?
 ssh root@204.168.204.221 'journalctl -u kraken-bot --since "1 hour ago" --no-pager | grep -E "Found .* signal|No confident signals"'
 
-# 6. Is Claude failing?
+# 10. Is Claude failing?
 ssh root@204.168.204.221 'journalctl -u kraken-bot --since "1 hour ago" --no-pager | grep "Error in analysis"'
 ```
 
