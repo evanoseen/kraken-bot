@@ -284,6 +284,8 @@ ssh root@204.168.204.221 'cat /root/kraken-bot/status.json'                     
 ssh root@204.168.204.221 'cat /root/kraken-bot/seen_listings.json'                     > seen_listings.json
 ssh root@204.168.204.221 'cat /root/kraken-bot/last_run.txt'                           > last_run.txt
 ssh root@204.168.204.221 'cat /root/kraken-bot/reconcile.log 2>/dev/null'              > reconcile.log
+ssh root@204.168.204.221 'cat /root/kraken-bot/archive_trades.log 2>/dev/null'         > archive_trades.log
+ssh root@204.168.204.221 'cd /root/kraken-bot && tar czf - trades_archive_*.csv trades_archive_*.jsonl 2>/dev/null' > trades_archive.tar.gz
 ssh root@204.168.204.221 'last -n 50'                                                  > logins.log
 ssh root@204.168.204.221 'ps auxf'                                                     > processes.txt
 ssh root@204.168.204.221 'ss -tnlp'                                                    > listening_ports.txt
@@ -295,7 +297,7 @@ ssh root@204.168.204.221 'journalctl -u ssh --since "24 hours ago" --no-pager'  
 
 #### Phase 3 — INVESTIGATE
 - Fast first pass: `scripts/reconcile_positions.py --no-alert` (Day 74) diffs live Kraken holdings against `positions.json` in one command instead of eyeballing a CSV export — start here, then use the full ledger export below for anything it flags.
-- Compare `positions.json` to the Kraken ledger export. Any trades on Kraken that the bot did not record are evidence of a compromise (keys leaked) or a manual trade you forgot.
+- Compare `positions.json` to the Kraken ledger export. Any trades on Kraken that the bot did not record are evidence of a compromise (keys leaked) or a manual trade you forgot. If the incident window is older than `trades.csv`/`trades.jsonl`'s own history, check `trades_archive.tar.gz` too — the monthly `scripts/archive_trades.py` cron (`OPS_RUNBOOK.md` section 3) moves anything older than 90 days out of the live files, so pre-cutoff trade history only exists in the dated `trades_archive_*.csv`/`.jsonl` pairs.
 - Search `journal.log` for unexpected coins, oversized orders, or sells you did not authorize.
 - Search `logins.log` and `ssh.log` for SSH sessions from unknown IPs.
 - Search `processes.txt` for anything that is not `python main.py`, `sshd`, or the standard Ubuntu services.
