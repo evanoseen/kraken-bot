@@ -3,14 +3,18 @@
 Days 126/127/129's doc-drift sweeps each found a *prose* claim (a field
 list, a coverage percentage) that had gone stale against the code it
 described. This is the same failure mode one level more literal: STRATEGY.md
-cites six exact `file.py:N` line numbers as pointers into the source
+cites exact `file.py:N` line numbers as pointers into the source
 ("Confidence math (in `trader.py:130`)", etc.) so a reader can jump straight
-to the code. All six had drifted — every one of them now lands on an
-unrelated line, a few lines off the real one after later edits shifted the
-file without anyone updating the citation. A line number is exactly the kind
-of fact Day 123's `scripts/next_day.py` docstring already named as the
-risky one ("function/file names survive refactors; numbers drift"), and
-nothing was watching these.
+to the code. All six original citations had drifted — every one of them now
+lands on an unrelated line, a few lines off the real one after later edits
+shifted the file without anyone updating the citation. A line number is
+exactly the kind of fact Day 123's `scripts/next_day.py` docstring already
+named as the risky one ("function/file names survive refactors; numbers
+drift"), and nothing was watching these.
+
+Day 195 added three more citations (`market_matcher.py:20`, `trader.py:341`,
+`trader.py:346`) while fixing two further doc-drift findings in the same
+file, so `EXPECTED_SUBSTRINGS` now has nine entries, not six.
 
 This locks each citation to the real line by deriving the (file, line) pairs
 from STRATEGY.md's own text — the same `_local_link_targets`-style parse
@@ -38,6 +42,9 @@ EXPECTED_SUBSTRINGS = [
     "min_volume_multiplier=3.0",
     '0.65 + (p["volume_spike"] / 50)',
     'model="claude-opus-4-6"',
+    "available_coins[:80]",
+    "balance_alert_threshold",
+    "if balance < 5:",
     "def check_exit_conditions",
     "coin not in holdings",
 ]

@@ -57,13 +57,13 @@ A 5x spike maps to 0.75 confidence. A 25x spike maps to 0.95 (the ceiling). The 
 - Up to ~50 high-signal accounts on X via Nitter RSS, including market movers (Elon Musk, Trump, Saylor, Kiyosaki), exchange announcement accounts (CoinbaseAssets, Binance, Kraken), exchange CEOs (CZ, Brian Armstrong, Jesse Powell), protocol founders (Vitalik, Justin Sun, Charlie Lee), top callers (APompliano, CryptoCobain, CryptoWendyO, others), and threat-intel handles (PeckShieldAlert, zachxbt)
 - Three Nitter instances with automatic failover (`nitter.poast.org`, `nitter.privacydev.net`, `nitter.1d4.us`)
 
-**What it measures.** The fetched titles are concatenated and sent to Claude (`claude-opus-4-6` per `market_matcher.py:50`) with the full list of Kraken-tradable coins. Claude is prompted to find headlines that will cause "significant short-term price moves" and return a JSON array of `{coin, action, confidence, reasoning}` objects.
+**What it measures.** The fetched titles are concatenated and sent to Claude (`claude-opus-4-6` per `market_matcher.py:50`) along with up to the first 80 of Kraken's CAD/USD-tradable coins — not the full list. `market_matcher.py:20` slices `available_coins[:80]` ("Limit to avoid token overflow" per its own comment), and `get_tradable_coins` (`kraken_client.py:192-213`) returns that set `sorted()` alphabetically, so the cut isn't random: a real tradable coin whose ticker sorts after the 80th one is structurally invisible to this signal every cycle, no matter how relevant that cycle's headlines are to it. Claude is prompted to find headlines that will cause "significant short-term price moves" and return a JSON array of `{coin, action, confidence, reasoning}` objects.
 
 **What it emits.** Only items where `confidence >= MIN_CONFIDENCE` (default `0.80`) survive the local filter.
 
 **Why it works.** A celebrity tweet, an exchange listing announcement, or a credible exploit alert moves markets faster than any technical pattern can react. Delegating recognition to a frontier LLM means the bot does not need to maintain its own NER model, sentiment classifier, or relevance scorer.
 
-**Limits.** Claude is single-shot per cycle, so signals are at best `RUN_INTERVAL_MINUTES` stale. The JSON parser strips a single fenced code block but does not handle malformed output beyond that. Cost per cycle scales with article count (currently capped at 60 in `fetch_top_headlines`).
+**Limits.** Claude is single-shot per cycle, so signals are at best `RUN_INTERVAL_MINUTES` stale. The JSON parser strips a single fenced code block but does not handle malformed output beyond that. Cost per cycle scales with article count (currently capped at 60 in `fetch_top_headlines`). The 80-coin alphabetical cap above is a second, independent truncation on top of that — coins late in Kraken's tradable-coin alphabet only ever get considered if the list shrinks below 80 on a given cycle.
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TD
 - **Balance floor.** Balance under `$5`.
 - **Balance reserve guard.** `balance - MIN_BALANCE_RESERVE < $5` (`MIN_BALANCE_RESERVE` default `0`, so this is identical to the balance floor above unless a reserve is configured).
 
-A seventh, non-halting check sits between the floor and the reserve guard: if `BALANCE_ALERT_THRESHOLD` is set and balance drops below it, the bot sends a one-time Telegram alert for the session and continues — informational only, it does not stop the cycle.
+A seventh, non-halting check sits right after the max-trades-per-day cap and before the balance floor (`trader.py:341`, ahead of the floor check at `trader.py:346` — not between the floor and the reserve guard): if `BALANCE_ALERT_THRESHOLD` is set and balance drops below it, the bot sends a one-time Telegram alert for the session and continues — informational only, it does not stop the cycle.
 
 **3. Holdings and exit checks.** For each held coin, `check_exit_conditions` (in `trader.py:50`) compares current price against the recorded entry price. Two thresholds apply:
 - **Stop loss** at `pct_change <= -STOP_LOSS_PCT` (default `-10%`). Triggers a market sell of the full position, logs the realized PnL, removes the position.
