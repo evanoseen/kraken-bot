@@ -10,6 +10,15 @@ different ISC row.
 Derives the real top-level section count from OPS_RUNBOOK.md's own `## N.`
 headers instead of hardcoding it, so a future section addition or removal
 fails this test immediately rather than waiting for another manual sweep.
+
+Day 196: this same stale-count shape was sitting in a *second* ISC-7 row in
+the same file — the Test Strategy table's "exists with 6 sections | ≥6
+sections" cell, a leftover from the Day-2 seed that Day 146's fix and its
+lock test never touched, since that test's regex only matches the
+Verification section's own sentence. The table row had drifted four
+sections behind the Verification row it sits a few dozen lines above in the
+same document. Added a second lock below so the two rows can't silently
+diverge from each other or from reality again.
 """
 from __future__ import annotations
 
@@ -22,6 +31,10 @@ OPS_RUNBOOK = REPO_ROOT / "OPS_RUNBOOK.md"
 
 ISC_7_LINE_PATTERN = re.compile(
     r"ISC-7: `OPS_RUNBOOK\.md` — (\d+) numbered sections as of Day \d+"
+)
+
+ISC_7_TABLE_ROW_PATTERN = re.compile(
+    r"ISC-7 \| file \| `OPS_RUNBOOK\.md` exists with (\d+) sections \| ≥(\d+) sections \|"
 )
 
 
@@ -43,4 +56,16 @@ def test_isa_isc7_section_count_claim_matches_reality():
     assert claimed_count == real_count, (
         f"ISA.md's ISC-7 line claims OPS_RUNBOOK.md has {claimed_count} numbered sections, "
         f"but it actually has {real_count} — a section was added or removed without the claim being updated"
+    )
+
+
+def test_isa_test_strategy_table_isc7_row_matches_reality():
+    match = ISC_7_TABLE_ROW_PATTERN.search(ISA.read_text())
+    assert match, "Expected the Test Strategy table's ISC-7 row naming an exact section count in ISA.md"
+    claimed_count, threshold = int(match.group(1)), int(match.group(2))
+    real_count = _real_section_count()
+    assert claimed_count == threshold == real_count, (
+        f"ISA.md's Test Strategy table ISC-7 row claims {claimed_count} sections "
+        f"(threshold >={threshold}), but OPS_RUNBOOK.md actually has {real_count} — "
+        "this row drifted independently of the Verification section's own ISC-7 row"
     )
